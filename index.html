@@ -12,13 +12,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;650;900&display=swap" rel="stylesheet">
   <noscript><meta http-equiv="refresh" content="30;url=https://pacguy-mtk.github.io/?mode=classic"></noscript>
+  <noscript><style>body{background:#07111f}main{position:static!important;left:auto!important}.bubble,canvas{display:none}</style></noscript>
+  <script>if(!(navigator.connection&&navigator.connection.saveData)){var l=document.createElement("link");l.rel="modulepreload";l.href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";document.head.appendChild(l)}</script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <style>
     :root { color-scheme: dark; --bg: #07111f; --text: #f4f7ff; --muted: #aab5ce; --line: rgba(255,255,255,.16); --cyan: #42e8d4; --blue: #7aa7ff; --violet: #8b5cf6;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
-    body { margin: 0; display: grid; place-items: center; color: var(--text); background: var(--bg); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+    body { margin: 0; display: grid; place-items: center; color: var(--text); background: linear-gradient(#8ea6e4 0%, #b7bcee 28%, #e2c6e6 50%, #ffcdbc 72%, #ffe7b4 100%); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
 
     /* background: plain video + one static gradient. No blur, no CSS filters, so nothing is re-drawn per frame. */
     .bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; z-index: -2; }
@@ -49,25 +51,29 @@
 
     @keyframes fade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { * { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
-    body.gl { background: linear-gradient(#8ea6e4 0%, #b7bcee 28%, #e2c6e6 50%, #ffcdbc 72%, #ffe7b4 100%); }
-    body.gl .bg, body.gl .shade { display: none; }
+    .bg, .shade { display: none; }
+    body.fb { background: var(--bg); }
+    body.fb .bg, body.fb .shade { display: block; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
     body.gl canvas { opacity: 1; }
     .o { position: fixed; inset: 0; pointer-events: none; }
-    .v { display: none; background: radial-gradient(ellipse at center, transparent 66%, rgba(104,88,168,.2)); }
-    body.gl .v { display: block; }
+    .v { background: radial-gradient(ellipse at center, transparent 66%, rgba(104,88,168,.2)); }
+    body.fb .v { display: none; }
     #fade { background: #ffcf7a; opacity: 0; }
     #tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .25s; padding: 4px 12px; border-radius: 12px; font: italic 600 13px Georgia, serif; letter-spacing: .12em; color: #ffe9b0; background: rgba(58,46,63,.82); border: 1px solid #ffc25a; box-shadow: 0 0 14px rgba(255,179,71,.6); white-space: nowrap; }
     /* the plain gate (poster + buttons) shows only when the 3D scene is not running */
-    body:not(.gl) main { animation: fade .6s 1.6s both; }
-    body.nogl main { animation-delay: 0s; }
-    body.gl main { position: fixed; left: -9999px; top: 0; }
-    body.gl main:focus-within { left: 50%; top: auto; bottom: 56px; transform: translateX(-50%); }
-    body.gl .credit { color: rgba(58,46,63,.72); }
+    main { position: fixed; left: -9999px; top: 0; }
+    main:focus-within { left: 50%; top: auto; bottom: 56px; transform: translateX(-50%); }
+    body.fb main { position: static; transform: none; animation: fade .6s ease both; }
+    .credit { color: rgba(58,46,63,.72); }
+    body.fb .credit { color: rgba(170,181,206,.6); }
     /* the guard's speech bubble */
-    .bubble { position: fixed; left: 0; top: 0; width: min(236px, 72vw); display: none; padding: 10px 14px 8px; text-align: center; color: #3a2e3f; background: #fff4dc; border: 2.5px solid #3a2e3f; border-radius: 18px; box-shadow: 3px 4px 0 rgba(58,46,63,.28); font: italic 600 13px/1.3 Georgia, serif; transition: opacity .3s; will-change: transform; }
+    .bubble { position: fixed; left: 0; top: 0; width: min(170px, 60vw); display: none; padding: 10px 14px 8px; text-align: center; color: #3a2e3f; background: #fff4dc; border: 2.5px solid #3a2e3f; border-radius: 18px; box-shadow: 3px 4px 0 rgba(58,46,63,.28); font: italic 600 13px/1.3 Georgia, serif; transition: opacity .3s; will-change: transform; }
+    * { -webkit-tap-highlight-color: transparent; }
+    canvas { outline: none; -webkit-touch-callout: none; }
     body.gl .bubble { display: block; }
     .bubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 15px; height: 15px; margin-left: -8px; background: #fff4dc; border: solid #3a2e3f; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+    .bubble small { display: block; margin-top: 3px; font: italic 600 9px/1.2 Georgia, serif; color: #6d5a72; }
     .bubble b { display: block; font-weight: 600; }
     .bubble #bn { display: block; font: normal 900 34px/1.05 Georgia, serif; color: #d8343a; font-variant-numeric: tabular-nums; }
     .bubble .pause { margin: 2px 0 0; padding: 2px 8px; color: #6d5a72; font: italic 12px Georgia, serif; }
@@ -75,11 +81,11 @@
 </style>
 </head>
 <body>
-  <img class="bg" src="assets/bg-poster.jpg" alt="" aria-hidden="true">
+  <img class="bg" data-src="assets/bg-poster.jpg" alt="" aria-hidden="true">
   <div class="shade" aria-hidden="true"></div>
   <canvas id="c" aria-hidden="true"></canvas><div class="o v"></div>
   <a class="mark" href="https://pacguy-mtk.github.io/" aria-label="ZiJun Hub">ZJ</a>
-  <div class="bubble" id="bubble"><b id="bq">Off to 3D ROOM in</b><span id="bn">30s</span><i>or pick a sign to go now</i><br><button class="pause" id="pause2" type="button" aria-pressed="false">Pause</button></div>
+  <div class="bubble" id="bubble"><b id="bq">Countdown in:</b><span id="bn">30</span><small id="bs">redirecting into 3D ROOM</small></div>
 
   <main id="box">
     <h1>ZiJun <span>Hub</span></h1>
@@ -120,7 +126,9 @@
       if (!roomOk) target = 'classic';
       var other = target === 'room' ? 'classic' : 'room';
       var G = window.zjGate = { roomOk: roomOk, target: target, go: go, enter: null, scene: null };
-      if (!roomOk) document.body.classList.add('nogl');
+      function showGate() { document.body.classList.add('fb'); var im = document.querySelector('.bg'); if (im && !im.getAttribute('src')) im.src = im.getAttribute('data-src'); }
+      G.showGate = showGate;
+      if (!roomOk) showGate(); else setTimeout(function () { if (!document.body.classList.contains('gl')) showGate(); }, 8000);
 
       /* the target gets the highlighted, filling button on top; the other sits below */
       var mainEl = $('a-' + target), subEl = $('a-' + other), fill = $('fill'), sec = $('e-' + target);
@@ -136,6 +144,7 @@
       var busy = false;
       function enter(k) { if (busy) return; busy = true; if (anim) anim.pause(); clearTimeout(fallback); if (G.scene) G.scene.enter(k); else go(k); }
       G.enter = enter;
+      G.toggle = function () { if (!busy) setPaused(!paused); };
       ['room', 'classic'].forEach(function (k) { $('a-' + k).addEventListener('click', function (e) { e.preventDefault(); enter(k); }); });
 
       /* the countdown IS the fill animation: it runs on the compositor (transform only), so it stays smooth */
@@ -148,7 +157,7 @@
 
       function left() { return anim ? Math.max(0, Math.ceil((TOTAL - (anim.currentTime || 0)) / 1000)) : 30; }
       var NAME = target === 'room' ? '3D ROOM' : 'CLASSIC MODE';
-      function bub(s, p) { $('bq').textContent = (p ? 'Paused. ' : 'Off to ') + NAME + ' in'; $('bn').textContent = s + 's'; }
+      function bub(s, p) { $('bq').textContent = p ? 'Paused at:' : 'Countdown in:'; $('bn').textContent = s; $('bs').textContent = 'redirecting into ' + NAME; }
       function label() {
         if (paused) { sec.textContent = 'paused'; document.title = 'ZiJun Hub'; bub(left(), true); return; }
         var s = anim ? Math.max(0, Math.ceil((TOTAL - (anim.currentTime || 0)) / 1000)) : 30;
@@ -158,12 +167,12 @@
         }
       }
       function setPaused(p) {
-        paused = p;
+        paused = p; G.paused = p;
         if (anim) { p ? anim.pause() : anim.play(); } else if (p) { clearTimeout(fallback); } else { fallback = setTimeout(function () { enter(target); }, TOTAL); }
-        ['pause', 'pause2'].forEach(function (id) { $(id).textContent = p ? 'Resume' : 'Pause'; $(id).setAttribute('aria-pressed', String(p)); });
+        ['pause'].forEach(function (id) { $(id).textContent = p ? 'Resume' : 'Pause'; $(id).setAttribute('aria-pressed', String(p)); });
         shown = -1; label();
       }
-      ['pause', 'pause2'].forEach(function (id) { $(id).addEventListener('click', function () { setPaused(!paused); }); });
+      ['pause'].forEach(function (id) { $(id).addEventListener('click', function () { setPaused(!paused); }); });
       setInterval(label, 200);
       if (cameBack) setPaused(true); else label();
       addEventListener('pageshow', function (e) { if (e.persisted) { busy = false; setPaused(true); } });
@@ -642,7 +651,6 @@ m(nc,B(.4,.5,.28),null,[0,.57,0],{c:0xd8343a});m(nc,B(.42,.07,.3),null,[0,.42,0]
 m(nc,Sp(.16,14),null,[0,.97,0],{c:0xf6cfa4});m(nc,C(.16,.18,.36,12),null,[0,1.3,0],{c:0x34304c});m(nc,C(.185,.185,.06,12),null,[0,1.17,0],{c:0xffc23a});m(nc,Sp(.05,8),null,[0,1.52,0],{c:0xe0303c});m(nc,B(.2,.045,.05),null,[0,.91,.15],{c:0xffffff});
 for(const x of[-.06,.06])m(nc,Sp(.022,6),null,[x,1.01,.145],{c:0x2a2038,ol:false});
 for(const s of[-1,1]){m(nc,B(.09,.35,.1),null,[s*.26,.57,0],{c:0xd8343a});m(nc,Sp(.05,8),null,[s*.26,.37,0],{c:0xf6cfa4})}
-m(nc,C(.018,.018,1.55,6),M.wood,[.31,.82,.03]);m(nc,Co(.055,.2,4),M.metal,[.31,1.69,.03],{c:0xffe090});
 bake(nc,true);mound(-2.05,.85,.3,.06,.28);
 
 // ====================================================================== garlands
@@ -792,14 +800,14 @@ const bounce=gr=>{gr.userData.bounce=performance.now()/1000;audio();spark(gr.pos
 reg(cot,'ENTER DEV ROOM',()=>ZG.enter('room'));
 reg(tree,'TWINKLE',()=>{mode=(mode+1)%4;chime([0,4,7,12].map(n=>n+mode*2))});
 
-reg(sn,'GREET',()=>bounce(sn));reg(nc,'GREET',()=>bounce(nc));
+reg(sn,'GREET',()=>bounce(sn));reg(nc,'PAUSE',()=>{bounce(nc);ZG.toggle()});
 function board(k,txt,dir,off,y,col,label){
  const W=600,H=160,a=.6,h=.17,t=.17;let P=[[-a,-h],[a-t,-h],[a,0],[a-t,h],[-a,h]];if(dir<0)P=P.map(([x,v])=>[-x,v]).reverse();
  const sh=new THREE.Shape();P.forEach(([x,v],i)=>sh[i?'lineTo':'moveTo'](x,v));
  const GE=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:false});GE.translate(0,0,-.03);const p=GE.attributes.position,u=GE.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,(p.getX(i)+a)/(2*a),(p.getY(i)+h)/(2*h));
  const mat=TM(paint(W,H,col,(x,W,H)=>{strokes(x,W,H,[0xfff0d0,0x5a3a4a],60,90,2.6,0,.3,.04);let s=72;do{x.font='900 '+s+'px Arial,sans-serif';s-=2}while(x.measureText(txt).width>W*.62&&s>20);
   x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=11;x.strokeStyle=rgba(SEPIA,.92);const cx=W/2-dir*W*.045;x.strokeText(txt,cx,H/2+4);x.fillStyle='#fff2d6';x.fillText(txt,cx,H/2+4)}));
- const b=grp(world,PX+off*Math.cos(AZ),g+y,PZ-off*Math.sin(AZ),AZ,true);m(b,GE,mat);m(b,B(.12,.3,.14),M.metal,[-off,0,0]);bake(b,true);
+ const b=grp(world,PX+off*Math.cos(AZ)+.11*Math.sin(AZ),g+y,PZ-off*Math.sin(AZ)+.11*Math.cos(AZ),AZ,true);m(b,GE,mat);m(b,B(.16,.3,.1),M.metal,[-off,0,-.07]);bake(b,true);
  reg(b,label,()=>ZG.enter(k));sigs.push({k,hs:halo(b,0,0,.1,1.7,0xffc040,0,false)})}
 board('room','3D ROOM',1,.3,1.5,0xc8905c,'GO TO 3D ROOM');board('classic','CLASSIC MODE',-1,-.3,1.1,0xa86a4c,'GO TO CLASSIC MODE');
 ZG.sceneApi={enter:k=>{if(k==='room'){diving=performance.now();chime([0,4,7,12,16])}else{chime([7,4,0]);fade.style.transition='opacity .5s';fade.style.opacity=1;setTimeout(()=>ZG.go('classic'),550)}}};
@@ -812,7 +820,7 @@ addEventListener('pointermove',e=>{if(ps.has(e.pointerId))ps.set(e.pointerId,e);
  if(ps.size===2){const[a,b]=[...ps.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);zt=Math.min(1.3,Math.max(.3,zt*pd/d));pd=d;return}
  px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1;if(e.pointerType==='mouse')moved=[e.clientX,e.clientY]});
 addEventListener('pointerup',e=>{ps.delete(e.pointerId)});addEventListener('pointercancel',e=>ps.delete(e.pointerId));
-addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bubble,main,.mark'))return;const r=pick(e.clientX,e.clientY);hov=r;r&&r.userData.fn()});
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bubble,main,.mark'))return;const r=pick(e.clientX,e.clientY);hov=r;r&&r.userData.fn();if(e.pointerType==='touch')setTimeout(()=>{hov=null},700)});
 addEventListener('wheel',e=>{zt=Math.min(1.3,Math.max(.3,zt*Math.exp(e.deltaY*.001)))},{passive:true});
 document.addEventListener('mouseleave',()=>{px=py=0;hov=moved=null});
 addEventListener('pageshow',()=>{diving=0;fade.style.transition='';fade.style.opacity=0});
@@ -860,13 +868,14 @@ RD.setAnimationLoop(now=>{
   const ol=u.hv>.4?OLg:OLd;u.ols.forEach(o=>o.material=ol);
   const ag=t-u.bounce;if(ag<1.3){const ex=Math.exp(-ag*4),sq=Math.sin(ag*22)*.09*ex;gr.position.y=u.by+Math.abs(Math.sin(ag*11))*.5*ex;gr.scale.set(u.bs*(1-sq*.5),u.bs*(1+sq),u.bs*(1-sq*.5))}else if(u.bounce>0){gr.position.y=u.by;gr.scale.setScalar(u.bs);u.bounce=-9}});
  if(hov&&!diving){const v=hov.userData.tp.clone().project(cam);tagEl.textContent=hov.userData.label;tagEl.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-130%)`;tagEl.style.opacity=1;cv.style.cursor='pointer'}else{tagEl.style.opacity=0;cv.style.cursor='default'}
+ nc.userData.label=ZG.paused?'RESUME':'PAUSE';
  sigs.forEach(s=>s.hs.material.opacity=ZG.target===s.k?.55+.2*Math.sin(t*3.2):0);
- {const v=nc.userData.tp.clone().project(cam),bw=Math.min(236,innerWidth*.72),x=Math.min(innerWidth-bw/2-8,Math.max(bw/2+8,(v.x*.5+.5)*innerWidth));bubEl.style.transform=`translate(${x}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`;bubEl.style.opacity=diving?0:1}
+ {const v=nc.userData.tp.clone().project(cam),bw=Math.min(170,innerWidth*.6),x=Math.min(innerWidth-bw/2-8,Math.max(bw/2+8,(v.x*.5+.5)*innerWidth));bubEl.style.transform=`translate(${x}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`;bubEl.style.opacity=diving?0:1}
  // on phones, refresh shadows and the mirror every other frame
  const full=!mob||frameN<3||frameN%2===0;RD.shadowMap.autoUpdate=false;RD.shadowMap.needsUpdate=full;
  if(full)reflect();
- RD.render(S,cam);if(!ready){ready=1;ZG.scene=ZG.sceneApi;document.body.classList.add('gl')}});
-})().catch(e=>console.warn('3D scene unavailable, using the plain gate',e));
+ RD.render(S,cam);if(!ready){ready=1;ZG.scene=ZG.sceneApi;document.body.classList.remove('fb');document.body.classList.add('gl')}});
+})().catch(e=>{console.warn('3D scene unavailable, using the plain gate',e);const z=window.zjGate;z&&z.showGate&&z.showGate()});
 </script>
 </body>
 </html>
