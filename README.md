@@ -2,20 +2,21 @@
 
 A small landing page that sends visitors to the main site, **https://pacguy-mtk.github.io/**.
 
-- Shows two buttons: **3D Room** (`room.html?mode=room`) and **Classic site** (`?mode=classic`).
-- The highlighted button fills like a progress bar and auto-redirects after **10 seconds**. Visitors can click either button, press `R` / `C`, press `Enter` to go now, or `Esc` / the Pause link to stop the timer.
-- The fill is a Web Animations API `transform` animation, so it runs on the compositor and stays smooth. The page deliberately has no `backdrop-filter`, CSS `filter` or per-frame JS drawing, because those made the old version lag over the playing video. Keep it that way.
+- A Three.js Christmas-sunset homestead (the `xmas-sunset` scene, 100% procedural, loaded from jsDelivr). The camera starts about 50% zoomed in on the nutcracker guard; scroll or pinch to zoom out to the whole island.
+- The guard stands beside a signpost with two arrow signs, **3D ROOM** (`room.html?mode=room`) and **CLASSIC MODE** (`?mode=classic`). His speech bubble counts down from **30 seconds**, then sends the visitor to the highlighted sign (the cottage dives in first for the 3D room). Clicking a sign or the cottage ("ENTER DEV ROOM") goes now, as do `R` / `C` / `Enter`; `Esc` or the bubble's Pause link stops the timer.
+- The countdown is a Web Animations API animation on a hidden element, in the plain script. It does not depend on Three.js, so if the CDN or WebGL fails the page falls back to the poster + two buttons and still redirects. The plain buttons stay in the page for keyboard users (they appear on focus).
+- No CSS `backdrop-filter` or `filter` on the page; only the canvas draws per frame.
 - Default choice: `?to=room|classic` in the URL, else the visitor's last choice (stored in `localStorage.zj_gate` on this domain), else the 3D Room. Visitors whose browser cannot run WebGL, bots and Data Saver users default to Classic (same checks as the main site).
 - If the visitor returns with the Back button, the timer starts paused so they are not bounced again.
 - No JavaScript: a `<noscript>` meta refresh opens the classic site after 10 seconds.
 
 ## Files
 - `index.html`: the whole page (HTML, CSS, JS). Palette and fonts match the main site (Inter, #07111f, cyan #42e8d4, violet #8b5cf6, blue #7aa7ff).
-- `assets/bg.mp4`: background video (H.264, 832 px wide, no audio, about 2.3 MB). Re-encoded from the original `202605171619.mp4` with the black bars cropped.
-- `assets/bg-poster.jpg`: first-paint image shown while the video loads, or when motion is reduced.
+- `assets/bg-poster.jpg`: fallback background when the 3D scene is not running (no WebGL, Data Saver, CDN blocked).
+- `assets/bg.mp4`: no longer used by the page; safe to delete.
 
 ## Common edits
-- Timer length: `TOTAL` in the script (currently `10000`).
+- Timer length: `TOTAL` in the gate script (currently `30000`).
+- Camera start: `zt` / `zc` in the module script (`.5` = about 50% zoomed in; `1` = whole island). Look-at point near the guard: `FOC`.
+- Sign text and positions: `board(...)` calls and `PX`/`PZ` in the module script.
 - Destinations: `URLS` in the script, and the two `href`s on the `.opt` links (the script keeps them in sync, the HTML values are the no-JS fallback).
-- Video: replace `assets/bg.mp4` (keep it under about 3 MB, muted, looping). Re-encode with:
-  `ffmpeg -i input.mp4 -an -vf "scale=832:-2,fps=24" -c:v libx264 -crf 29 -pix_fmt yuv420p -movflags +faststart assets/bg.mp4`
