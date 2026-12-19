@@ -78,9 +78,21 @@
     .bubble #bn { display: block; font: normal 900 34px/1.05 Georgia, serif; color: #d8343a; font-variant-numeric: tabular-nums; }
     .bubble .pause { margin: 2px 0 0; padding: 2px 8px; color: #6d5a72; font: italic 12px Georgia, serif; }
     .bubble .pause:hover { color: #3a2e3f; }
+    @media (max-aspect-ratio: 1/1), (max-width: 760px) {
+      body.gl .bubble { transform:translateX(-50%) !important; left:50%; top:max(8px,env(safe-area-inset-top)); }
+      .bubble::after, .bubble::before { display:none; }
+    }
+    #cinema { padding: 6px; border: 3px solid #ffd683; border-radius: 16px; background: #811d2b; color: ivory; }
+    #cinema::backdrop { background: #160e20db; }
+    #cinema video { display:block; width:min(92vw, 145dvh, 1100px); aspect-ratio:16/9; background:black; border-radius:9px; }
+    #cinema button { display:block; margin-left:auto; min-height:44px; padding:0 16px; color:inherit; background:none; border:none; cursor:pointer; font-weight:bold; }
 </style>
 </head>
 <body>
+  <dialog id="cinema" aria-label="DeepSeek performance">
+    <button type="button" autofocus>Close &times;</button>
+    <video autoplay muted playsinline loop aria-label="DeepSeek performance"></video>
+  </dialog>
   <img class="bg" data-src="assets/bg-poster.jpg" alt="" aria-hidden="true">
   <div class="shade" aria-hidden="true"></div>
   <canvas id="c" aria-hidden="true"></canvas><div class="o v"></div>
@@ -178,6 +190,7 @@
       addEventListener('pageshow', function (e) { if (e.persisted) { busy = false; setPaused(true); } });
 
       document.addEventListener('keydown', function (e) {
+        if (document.getElementById('cinema').open) return;
         var k = e.key.toLowerCase(), tag = (document.activeElement || {}).tagName || '';
         if (e.key === 'Escape') setPaused(!paused);
         else if (k === 'r') enter('room');
@@ -797,7 +810,69 @@ function reg(gr,label,fn){const u=gr.userData;Object.assign(u,{label,fn,hv:0,mat
  const b=new THREE.Box3().setFromObject(gr);u.tp=new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y+.2,(b.min.z+b.max.z)/2);groups.push(gr)}
 world.updateMatrixWorld(true);
 const bounce=gr=>{gr.userData.bounce=performance.now()/1000;audio();spark(gr.position.x,gr.position.y+1.2,gr.position.z);chime([7,12])};
+// Snow-capped cinema above the cottage. Keep the screen at the source aspect ratio.
+const cinema=document.getElementById('cinema'),film=cinema.querySelector('video');
+// Register the cottage before attaching the screen so each has its own click target.
 reg(cot,'ENTER DEV ROOM',()=>ZG.enter('room'));
+// Cottage-local +Z faces the door. Both posts sit on opposite roof slopes.
+const marquee=grp(cot,0,2.33,.88,0,true),face=grp(marquee,0,1.89,0);
+const snowCap=new THREE.MeshBasicMaterial({color:0xfff6f5});
+const enamel=new THREE.MeshBasicMaterial({color:0xe31d30});
+const brass=new THREE.MeshBasicMaterial({color:0xffb546});
+for(const x of [-.76,.76]){
+ m(marquee,C(.065,.085,1.82,12),new THREE.MeshBasicMaterial({color:0x763d31}),[x,.91,-.08]);
+ m(marquee,C(.105,.11,.12,12),brass,[x,.16,-.08]);
+ m(marquee,Sp(.21,12),snowCap,[x,.06,-.08],{s:[1,.52,1]});
+}
+function casing(w,h,r,z,mat){
+ const a=w/2,b=h/2,s=new THREE.Shape();
+ s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);
+ s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);
+ s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);
+ s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
+ m(face,new THREE.ExtrudeGeometry(s,{depth:.08,bevelSize:.018,bevelThickness:.018,bevelSegments:2}),mat,[0,0,z]);
+}
+casing(2.59,1.68,.18,-.16,brass);
+casing(2.54,1.63,.16,-.075,enamel);
+casing(2.13,1.22,.05,-.04,brass);
+const lamps=new THREE.InstancedMesh(Sp(.062,10),new THREE.MeshBasicMaterial({color:0xfff2ad}),28);
+face.add(lamps);
+let lampIndex=0;
+function lamp(x,y){
+ lamps.setMatrixAt(lampIndex++,new THREE.Matrix4().makeTranslation(x,y,.052));
+ halo(face,x,y,.112,.34,0xffaa36,.82,false);
+}
+for(const side of [-1,1]){
+ for(let i=-9;i<=9;i+=2)lamp(i*.128,side*.71);
+ for(let i=-3;i<=3;i+=2)lamp(side*1.17,i*.142);
+}
+for(const [x,w] of [[-.83,.39],[-.35,.32],[.68,.52]])
+ m(face,Sp(1,16),snowCap,[x,.83,0],{s:[w,.065,.12]});
+const filmMap=new THREE.VideoTexture(film);
+filmMap.colorSpace=THREE.SRGBColorSpace;
+const screenMat=new THREE.MeshBasicMaterial({map:filmMap,toneMapped:false});
+m(face,new THREE.PlaneGeometry(2.08,1.17),screenMat,[0,0,.065]);
+film.muted=true;
+film.src='assets/DeepSeek-DeepSeek-Performance-zh.webm';
+film.play().catch(()=>{});
+let resumeGate=false;
+function watchFilm(){
+ if(cinema.open||diving)return;
+ resumeGate=!ZG.paused;
+ if(resumeGate)ZG.toggle();
+ cinema.showModal();
+ film.controls=true;film.loop=false;film.muted=false;
+ film.currentTime=0;
+ film.play().catch(()=>{});
+}
+cinema.querySelector('button').onclick=()=>cinema.close();
+cinema.addEventListener('close',()=>{
+ film.controls=false;film.muted=true;film.loop=true;
+ film.play().catch(()=>{});
+ if(resumeGate&&ZG.paused)ZG.toggle();
+});
+addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.toLowerCase()==='v')watchFilm()});
+reg(marquee,'WATCH WITH SOUND [V]',watchFilm);
 reg(tree,'TWINKLE',()=>{mode=(mode+1)%4;chime([0,4,7,12].map(n=>n+mode*2))});
 
 reg(sn,'GREET',()=>bounce(sn));reg(nc,'PAUSE',()=>{bounce(nc);ZG.toggle()});
@@ -814,21 +889,21 @@ ZG.sceneApi={enter:k=>{if(k==='room'){diving=performance.now();chime([0,4,7,12,1
 
 const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
 const pick=(x,y)=>{pt.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(pt,cam);const h=ray.intersectObjects(hits,false)[0];return h?h.object.userData.root:null};
-let px=0,py=0,zt=.5,zc=.5,pd=0,moved=null;const ps=new Map();
-addEventListener('pointerdown',e=>{ps.set(e.pointerId,e);audio();if(ps.size===2){const[a,b]=[...ps.values()];pd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}if(e.pointerType!=='mouse')hov=pick(e.clientX,e.clientY)});
+let px=0,py=0,zt=.64,zc=.64,pd=0,moved=null;const ps=new Map();
+addEventListener('pointerdown',e=>{if(cinema.open)return;ps.set(e.pointerId,e);audio();if(ps.size===2){const[a,b]=[...ps.values()];pd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}if(e.pointerType!=='mouse')hov=pick(e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{if(ps.has(e.pointerId))ps.set(e.pointerId,e);
  if(ps.size===2){const[a,b]=[...ps.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);zt=Math.min(1.3,Math.max(.3,zt*pd/d));pd=d;return}
  px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1;if(e.pointerType==='mouse')moved=[e.clientX,e.clientY]});
 addEventListener('pointerup',e=>{ps.delete(e.pointerId)});addEventListener('pointercancel',e=>ps.delete(e.pointerId));
-addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bubble,main,.mark'))return;const r=pick(e.clientX,e.clientY);hov=r;r&&r.userData.fn();if(e.pointerType==='touch')setTimeout(()=>{hov=null},700)});
-addEventListener('wheel',e=>{zt=Math.min(1.3,Math.max(.3,zt*Math.exp(e.deltaY*.001)))},{passive:true});
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bubble,main,.mark,#cinema'))return;const r=pick(e.clientX,e.clientY);hov=r;r&&r.userData.fn();if(e.pointerType==='touch')setTimeout(()=>{hov=null},700)});
+addEventListener('wheel',e=>{if(cinema.open)return;zt=Math.min(1.3,Math.max(.3,zt*Math.exp(e.deltaY*.001)))},{passive:true});
 document.addEventListener('mouseleave',()=>{px=py=0;hov=moved=null});
 addEventListener('pageshow',()=>{diving=0;fade.style.transition='';fade.style.opacity=0});
 
 // ====================================================================== camera + loop
 let fit=26,baseFov=30,az=.62,el=.58;const T=new THREE.Vector3(),cp=new THREE.Vector3(),sp0=new THREE.Vector3(),ep=new THREE.Vector3(-.25,g+.95,1.25),lk=new THREE.Vector3(),el0=new THREE.Vector3(-.25,g+.9,-1.5),bs=new THREE.Vector2();
 // frame the island: fit the key corners into the view, whatever the aspect ratio
-const KEY=[[-6.15,-2.55,6.15],[6.15,-2.6,6.15],[6.15,-2.55,-6.15],[-6,.4,-6],[-6,.4,6],[6,.4,-6],[3.7,4.15,-2.3],[-3.6,3.75,-3.2],[-5.2,2.9,-5.2],[.65,4.5,-1.6]].map(a=>new THREE.Vector3(...a));
+const KEY=[[-.25,g+5.5,-.25],[-6.15,-2.55,6.15],[6.15,-2.6,6.15],[6.15,-2.55,-6.15],[-6,.4,-6],[-6,.4,6],[6,.4,-6],[3.7,4.15,-2.3],[-3.6,3.75,-3.2],[-5.2,2.9,-5.2],[.65,4.5,-1.6]].map(a=>new THREE.Vector3(...a));
 function frameFit(a){const th=Math.tan(baseFov*PI/360),dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(),up=new THREE.Vector3(),v=new THREE.Vector3();
  let r=30;T.set(0,0,0);for(let i=0;i<8;i++){cam.position.copy(T).addScaledVector(dir,r);cam.lookAt(T);cam.updateMatrixWorld();let x0=9,x1=-9,y0=9,y1=-9;for(const k of KEY){v.copy(k).project(cam);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
   right.setFromMatrixColumn(cam.matrixWorld,0);up.setFromMatrixColumn(cam.matrixWorld,1);T.addScaledVector(right,(x0+x1)/2*r*th*a).addScaledVector(up,(y0+y1)/2*r*th);r*=Math.max((x1-x0)/(a<1?2.14:1.86),(y1-y0)/1.86)}
@@ -836,18 +911,19 @@ function frameFit(a){const th=Math.tan(baseFov*PI/360),dir=new THREE.Vector3(Mat
 function rs(){const w=innerWidth,h=innerHeight,a=w/h;RD.setSize(w,h,false);cam.aspect=a;uAsp.value=a;baseFov=a<1?44:30;cam.fov=baseFov;el=a<1?.66:.58;cam.updateProjectionMatrix();frameFit(a);
  RD.getDrawingBufferSize(bs);const k=Math.min(.5,(mob?640:960)/Math.max(bs.x,bs.y));rt.setSize(Math.round(bs.x*k),Math.round(bs.y*k));uTs.value.set(1/rt.width,1/rt.height)}
 addEventListener('resize',rs);rs();
-const FOC=new THREE.Vector3(-1.5,g+1.35,.5),Te=new THREE.Vector3(),bubEl=document.getElementById('bubble');let ready=0;
+const FOC=new THREE.Vector3(-1.15,g+2.65,.5),Te=new THREE.Vector3(),bubEl=document.getElementById('bubble');let ready=0;
 const col=new THREE.Color();let last=performance.now(),smx=0,smy=0,frameN=0;
 RD.setAnimationLoop(now=>{
  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const t=now/1000,k=1-Math.exp(-dt*4.5);frameN++;uTime.value=t%1000;
  smx+=(px-smx)*k;smy+=(py-smy)*k;zc+=(zt-zc)*k;
  const a=az+smx*.38,e=Math.min(.95,Math.max(.3,el-smy*.14)),r=fit*zc;
- Te.lerpVectors(T,FOC,Math.min(1,Math.max(0,(1-zc)*2)));cp.set(Te.x+r*Math.cos(e)*Math.sin(a),Te.y+r*Math.sin(e),Te.z+r*Math.cos(e)*Math.cos(a));
+ Te.lerpVectors(T,FOC,Math.min(1,Math.max(0,(1-zc)/.36)));cp.set(Te.x+r*Math.cos(e)*Math.sin(a),Te.y+r*Math.sin(e),Te.z+r*Math.cos(e)*Math.cos(a));
  let dist=r;
  if(diving){const u=Math.min(1,(now-diving)/1200),ez=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;if(!sp0.lengthSq()||u<.01)sp0.copy(cp);cam.position.lerpVectors(sp0,ep,ez);lk.lerpVectors(Te,el0,ez);cam.lookAt(lk);cam.fov=baseFov+ez*(60-baseFov);cam.updateProjectionMatrix();dist=cam.position.distanceTo(lk);fade.style.opacity=Math.max(0,(u-.55)/.45);if(u>=1){diving=0;sp0.set(0,0,0);ZG.go('room')}}
  else{cam.position.copy(cp);cam.lookAt(Te);if(cam.fov!==baseFov){cam.fov=baseFov;cam.updateProjectionMatrix()}}
  const wpp=2*dist*Math.tan(cam.fov*PI/360)/(innerHeight*PR);uT.value=Math.max(.008,wpp*.75);uTg.value=Math.max(.026,wpp*2.2);
  if(moved){hov=pick(...moved);moved=null}
+ lamps.material.color.setHex(hov===marquee?0xffffff:0xfff2ad);
  // fairy lights
  const c=lcol.array;for(let i=0;i<LI.length/2;i++){const sq=LI[i*2],ph=LI[i*2+1];let v;
   if(mode===0)v=.78+.22*Math.sin(t*2+ph);else if(mode===1)v=.3+.7*Math.max(0,Math.sin(t*4-sq*.3));else if(mode===2)v=((sq+(t*1.6|0))&1)?1:.35;else v=.75+.25*Math.sin(t*1.2+sq*.15);
