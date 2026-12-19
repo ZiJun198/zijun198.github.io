@@ -645,6 +645,7 @@ TY.forEach((y,i)=>{tier(tiers,0,y,0,TR[i],TH[i],22,i%2?0xf0fff0:0xffffff);
  for(let k=0;k<9-i;k++){const u=rr(.55,.93),a=k*TAU/(9-i)+i*.7+rr(-.2,.2),r=TR[i]*u*1.02,X=Math.cos(a)*r,Z=Math.sin(a)*r,Y=y+TH[i]*(1-u);m(tiers,Sp(.075,10),null,[X,Y,Z],{c:[0xe0303c,0xffc23a,0x4a86e8,0xf8f0ff][(k+i)%4]});m(tiers,C(.022,.022,.04,6),M.metal,[X,Y+.08,Z],{c:0xffe8a0,ol:false});m(tiers,Sp(.022,6),M.glow,[X*1.03+.03,Y+.03,Z*1.03+.03])}});
 {const s=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.11:.27,a=i*PI/5+PI/2;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}const G=new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:false});G.translate(0,0,-.04);
  m(tiers,uvS(G,2,2),M.glow,[0,3.82,0],{r:[0,.6,0],c:0xffd24a,ol:true});halo(tiers,0,3.82,0,1.7,0xffc040,.75)}
+const treeLightStart=LP.length/3;
 for(let k=0;k<96;k++){const t=k/96,r=1.3*(1-t)+.12;lt(3.7+Math.cos(t*37.7)*r,g+.62+t*2.85,-2.3+Math.sin(t*37.7)*r,k)}
 gift(tree,-.95,0,.85,.36,0xd8343a,0xffd24a);gift(tree,-.45,0,1.2,.28,0x3f7ad0,0xfff0d0);gift(tree,1.0,0,.85,.32,0x2f9a5b,0xd8343a);
 bake(tiers,true);bake(tree,true);
@@ -836,16 +837,17 @@ function casing(w,h,r,z,mat){
 casing(2.59,1.68,.18,-.16,brass);
 casing(2.54,1.63,.16,-.075,enamel);
 casing(2.13,1.22,.05,-.04,brass);
+// Pair the clockwise perimeter with consecutive LEDs on the tree spiral.
 const lamps=new THREE.InstancedMesh(Sp(.062,10),new THREE.MeshBasicMaterial({color:0xfff2ad}),28);
 face.add(lamps);
-let lampIndex=0;
+const lampGlows=[];
 function lamp(x,y){
- lamps.setMatrixAt(lampIndex++,new THREE.Matrix4().makeTranslation(x,y,.052));
- halo(face,x,y,.112,.34,0xffaa36,.82,false);
+ lamps.setMatrixAt(lampGlows.length,new THREE.Matrix4().makeTranslation(x,y,.052));
+ lampGlows.push(halo(face,x,y,.112,.34,0xffaa36,.82,false).material);
 }
-for(const side of [-1,1]){
- for(let i=-9;i<=9;i+=2)lamp(i*.128,side*.71);
- for(let i=-3;i<=3;i+=2)lamp(side*1.17,i*.142);
+for(const side of [1,-1]){
+ for(let i=-9;i<=9;i+=2)lamp(side*i*.128,side*.71);
+ for(let i=-3;i<=3;i+=2)lamp(side*1.17,-side*i*.142);
 }
 for(const [x,w] of [[-.83,.39],[-.35,.32],[.68,.52]])
  m(face,Sp(1,16),snowCap,[x,.83,0],{s:[w,.065,.12]});
@@ -924,12 +926,18 @@ RD.setAnimationLoop(now=>{
  else{cam.position.copy(cp);cam.lookAt(Te);if(cam.fov!==baseFov){cam.fov=baseFov;cam.updateProjectionMatrix()}}
  const wpp=2*dist*Math.tan(cam.fov*PI/360)/(innerHeight*PR);uT.value=Math.max(.008,wpp*.75);uTg.value=Math.max(.026,wpp*2.2);
  if(moved){hov=pick(...moved);moved=null}
- lamps.material.color.setHex(hov===marquee?0xffffff:0xfff2ad);
  // fairy lights
  const c=lcol.array;for(let i=0;i<LI.length/2;i++){const sq=LI[i*2],ph=LI[i*2+1];let v;
   if(mode===0)v=.78+.22*Math.sin(t*2+ph);else if(mode===1)v=.3+.7*Math.max(0,Math.sin(t*4-sq*.3));else if(mode===2)v=((sq+(t*1.6|0))&1)?1:.35;else v=.75+.25*Math.sin(t*1.2+sq*.15);
+  // Share only the tree's brightness envelope. The glass and glow stay warm.
+  const lampId=i-treeLightStart;
+  if(lampId>=0&&lampId<lampGlows.length){
+   lamps.setColorAt(lampId,col.setRGB(v,v,v));
+   lampGlows[lampId].opacity=v*(hov===marquee?1:.82);
+  }
   const o=i*3;let cr=LC[o],cg=LC[o+1],cb=LC[o+2];if(mode===2){cr=.85;cg=sq&1?.06:.5;cb=sq&1?.05:.07}else if(mode===3){col.setHSL((t*.15+sq*.02)%1,.85,.55);cr=col.r;cg=col.g;cb=col.b}
   c[o]=cr*v;c[o+1]=cg*v;c[o+2]=cb*v}lcol.needsUpdate=true;
+ lamps.instanceColor.needsUpdate=true;
  halos.forEach(o=>o.sp.material.opacity=o.op*(.88+.12*Math.sin(t*2.3+o.ph)));
  flames.forEach(o=>{const f=Math.sin(t*9+o.ph)*.5+Math.sin(t*15.7+o.ph*2)*.5;o.sp.scale.set(o.s*(1-f*.08),o.s*(1.15+f*.18),1)});
  smoke.forEach((s,i)=>{const u=(t*.13+i/9)%1;s.position.set(.64+Math.sin(u*5+i)*.14+u*.75,4.22+u*2.3,-1.57-u*.2);s.scale.setScalar(.3+u*1.0);s.material.opacity=Math.min(1,u*7)*(1-u)*.95;s.material.rotation=Math.sin(i*7.3)*.5+u*.6});

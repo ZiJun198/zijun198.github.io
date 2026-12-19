@@ -11,6 +11,8 @@ A small landing page that sends visitors to the main site, **https://pacguy-mtk.
 - No JavaScript: a `<noscript>` meta refresh opens the classic site after 10 seconds.
 
 ## Christmas cinema
+Tap the Christmas tree to change the lights on both the tree and the rooftop sign. The 28 bulbs stay warm yellow as they twinkle, chase, alternate and follow the brightness wave of the tree's rainbow mode.
+
 The red marquee above the main cottage roof loops a muted 16:9 preview. Tap the sign or press **V** to watch from the beginning with sound and playback controls. The redirect pauses until you close the player with **Close** or **Esc**. A previously paused countdown stays paused.
 
 ## Files
